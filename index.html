@@ -1,808 +1,802 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Отечественная война 1812 года — Интерактивная карта</title>
-    <link href="https://cdn.jsdelivr.net/npm/fontsource-ibm-plex-sans@5.0.0/index.css" rel="stylesheet">
-    <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-        body { font-family: 'IBM Plex Sans', sans-serif; background: #f0ede8; color: #333; overflow: hidden; }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Отечественная война 1812 года — Интерактивная карта</title>
+<style>
+  @import url('https://cdn.fontsource.org/css/fontsource/inter@5.0.16/400/500/600/700/index.css');
+  
+  :root {
+    --bg-dark: #12151f;
+    --bg-panel: #1c212e;
+    --bg-input: #262c3c;
+    --accent-blue: #4a90d9;
+    --accent-red: #d94a4a;
+    --accent-orange: #e69a4c;
+    --text-primary: #e8eaf0;
+    --text-secondary: #8b95a8;
+    --border: #364056;
+    --shadow: 0 8px 30px rgba(0,0,0,0.5);
+  }
 
-        .header {
-            position: absolute;
-            top: 0; left: 0; right: 0;
-            z-index: 1000;
-            padding: 14px 30px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            background: linear-gradient(to bottom, rgba(255,255,255,0.95) 0%, rgba(255,255,255,0) 100%);
-            pointer-events: none;
-        }
-        .header > div { pointer-events: auto; }
-        .header h1 {
-            font-size: 18px;
-            font-weight: 300;
-            letter-spacing: 2px;
-            text-transform: uppercase;
-            color: #2a2520;
-        }
-        .header p {
-            font-size: 11px;
-            color: #9a9590;
-            letter-spacing: 1px;
-            margin-top: 2px;
-        }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--bg-dark);
+    color: var(--text-primary);
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
 
-        .map-container {
-            position: relative;
-            width: 100vw;
-            height: 100vh;
-            overflow: hidden;
-            background: #f0ede8;
-        }
+  header {
+    background: var(--bg-panel);
+    padding: 14px 24px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    flex-shrink: 0;
+    z-index: 10;
+  }
 
-        .map-canvas {
-            position: absolute;
-            top: 0; left: 0;
-            width: 100%;
-            height: 100%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
+  header h1 { font-size: 1.2rem; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+  header h1 span { color: var(--accent-blue); }
 
-        .map-image {
-            width: 100%;
-            height: 100%;
-            object-fit: contain;
-            display: block;
-        }
+  .header-btn {
+    margin-left: auto;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    color: var(--text-primary);
+    padding: 8px 14px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.85rem;
+    transition: all 0.2s;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .header-btn:hover { background: var(--accent-blue); border-color: var(--accent-blue); }
 
-        .battle-zone {
-            position: absolute;
-            border-radius: 50%;
-            cursor: pointer;
-            transition: all 0.25s ease;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            z-index: 10;
-        }
-        .battle-zone::before {
-            content: '';
-            position: absolute;
-            top: 0; left: 0; right: 0; bottom: 0;
-            border-radius: 50%;
-            border: 2px solid rgba(255,255,255,0.8);
-            box-shadow: 0 0 8px rgba(0,0,0,0.2);
-            transition: all 0.25s ease;
-        }
-        .battle-zone:hover {
-            transform: translate(-50%, -50%) scale(1.3);
-            z-index: 50;
-        }
-        .battle-zone:hover::before {
-            box-shadow: 0 0 20px rgba(0,0,0,0.4);
-            border-width: 3px;
-        }
-        .battle-zone.active {
-            transform: translate(-50%, -50%) scale(1.2);
-            z-index: 40;
-        }
+  .main-container { display: flex; flex: 1; overflow: hidden; }
 
-        .battle-zone.battle { background: radial-gradient(circle, #c0392b 0%, #962d22 100%); }
-        .battle-zone.city { background: radial-gradient(circle, #7f8c8d 0%, #5a6263 100%); }
-        .battle-zone.retreat { background: radial-gradient(circle, #e67e22 0%, #c56a15 100%); }
+  .sidebar {
+    width: 340px;
+    background: var(--bg-panel);
+    border-right: 1px solid var(--border);
+    padding: 20px;
+    overflow-y: auto;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    z-index: 5;
+  }
 
-        .battle-zone.large { width: 38px; height: 38px; }
-        .battle-zone.medium { width: 30px; height: 30px; }
-        .battle-zone.small { width: 24px; height: 24px; }
+  .panel {
+    background: var(--bg-input);
+    border-radius: 12px;
+    padding: 16px;
+    border: 1px solid var(--border);
+  }
 
-        .zone-label {
-            position: absolute;
-            top: -22px;
-            left: 50%;
-            transform: translateX(-50%);
-            white-space: nowrap;
-            font-size: 10px;
-            font-weight: 600;
-            color: #2a2520;
-            text-shadow: 0 0 6px #fff, 0 0 6px #fff, 0 0 10px rgba(240,237,232,0.8), 0 0 10px rgba(240,237,232,0.8);
-            letter-spacing: 0.3px;
-            pointer-events: none;
-            z-index: 5;
-        }
+  .panel-title {
+    font-size: 0.9rem;
+    font-weight: 600;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text-primary);
+  }
 
-        .legend-container {
-            position: absolute;
-            bottom: 20px;
-            left: 20px;
-            z-index: 100;
-            background: rgba(255,255,255,0.92);
-            border: 1px solid #d8d4cc;
-            border-radius: 12px;
-            padding: 16px 20px;
-            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
-            backdrop-filter: blur(10px);
-        }
-        .legend-container h3 {
-            font-size: 10px;
-            text-transform: uppercase;
-            letter-spacing: 1.5px;
-            color: #9a9590;
-            margin-bottom: 12px;
-            font-weight: 600;
-        }
-        .legend-item {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            margin-bottom: 8px;
-            font-size: 12px;
-            color: #5a5550;
-        }
-        .legend-item:last-child { margin-bottom: 0; }
-        .legend-icon {
-            width: 12px;
-            height: 12px;
-            border-radius: 50%;
-            flex-shrink: 0;
-        }
-        .legend-icon.battle { background: #c0392b; }
-        .legend-icon.city { background: #7f8c8d; }
-        .legend-icon.retreat { background: #e67e22; }
-        .legend-arrow {
-            width: 36px;
-            height: 7px;
-            border-radius: 4px;
-            flex-shrink: 0;
-            position: relative;
-        }
-        .legend-arrow.blue { background: #4a90d9; }
-        .legend-arrow.blue::after {
-            content: '';
-            position: absolute;
-            right: -6px;
-            top: 50%;
-            transform: translateY(-50%);
-            width: 0; height: 0;
-            border-left: 8px solid #4a90d9;
-            border-top: 5px solid transparent;
-            border-bottom: 5px solid transparent;
-        }
-        .legend-arrow.orange { background: #e67e22; }
-        .legend-arrow.orange::after {
-            content: '';
-            position: absolute;
-            right: -6px;
-            top: 50%;
-            transform: translateY(-50%);
-            width: 0; height: 0;
-            border-left: 8px solid #e67e22;
-            border-top: 5px solid transparent;
-            border-bottom: 5px solid transparent;
-        }
-        .legend-divider {
-            margin: 10px 0;
-            border: none;
-            border-top: 1px solid #e8e4dc;
-        }
+  .form-group { margin-bottom: 12px; }
+  .form-group label { display: block; font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 6px; }
+  .form-group input, .form-group select, .form-group textarea {
+    width: 100%; padding: 10px 12px; background: var(--bg-panel);
+    border: 1px solid var(--border); border-radius: 8px; color: var(--text-primary);
+    font-size: 0.9rem; outline: none; transition: all 0.2s; font-family: inherit;
+  }
+  .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: var(--accent-blue); background: #2a3248; }
 
-        .filter-controls {
-            position: absolute;
-            top: 14px;
-            right: 20px;
-            z-index: 100;
-            display: flex;
-            gap: 6px;
-        }
-        .filter-btn {
-            background: rgba(255,255,255,0.92);
-            border: 1px solid #d8d4cc;
-            border-radius: 8px;
-            padding: 8px 16px;
-            font-size: 12px;
-            color: #5a5550;
-            cursor: pointer;
-            transition: all 0.2s;
-            font-family: inherit;
-            letter-spacing: 0.5px;
-            backdrop-filter: blur(10px);
-        }
-        .filter-btn:hover { border-color: #b8b4ac; color: #333; }
-        .filter-btn.active { background: #333; color: #fff; border-color: #333; }
+  .btn {
+    width: 100%; padding: 10px; border: none; border-radius: 8px;
+    font-size: 0.9rem; font-weight: 600; cursor: pointer; transition: all 0.2s;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .btn-primary { background: var(--accent-blue); color: white; }
+  .btn-primary:hover { background: #5ba0e9; transform: translateY(-1px); }
+  .btn-danger { background: var(--accent-red); color: white; }
+  .btn-danger:hover { background: #e95b5b; }
+  .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text-primary); }
+  .btn-outline:hover { border-color: var(--text-primary); background: rgba(255,255,255,0.05); }
 
-        .info-panel {
-            position: absolute;
-            top: 60px;
-            left: 20px;
-            z-index: 100;
-            background: rgba(255,255,255,0.92);
-            border: 1px solid #d8d4cc;
-            border-radius: 12px;
-            padding: 14px 18px;
-            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
-            backdrop-filter: blur(10px);
-            max-width: 200px;
-        }
-        .info-panel h3 {
-            font-size: 10px;
-            text-transform: uppercase;
-            letter-spacing: 1.5px;
-            color: #9a9590;
-            margin-bottom: 6px;
-            font-weight: 600;
-        }
-        .info-panel p {
-            font-size: 11px;
-            color: #7a7570;
-            line-height: 1.6;
-        }
-        .stat-row {
-            display: flex;
-            justify-content: space-between;
-            margin-top: 12px;
-            padding-top: 12px;
-            border-top: 1px solid #e8e4dc;
-        }
-        .stat { text-align: center; }
-        .stat .num { font-size: 16px; font-weight: 300; color: #2a2520; }
-        .stat .label { font-size: 8px; text-transform: uppercase; letter-spacing: 1px; color: #b0aaa4; margin-top: 2px; }
+  .color-options { display: flex; gap: 10px; margin-bottom: 12px; }
+  .color-option {
+    flex: 1; padding: 8px; border-radius: 8px; text-align: center; cursor: pointer;
+    border: 2px solid transparent; font-size: 0.8rem; font-weight: 600; transition: all 0.2s;
+  }
+  .color-option.french { background: rgba(74, 144, 217, 0.15); color: var(--accent-blue); border-color: var(--accent-blue); }
+  .color-option.russian { background: rgba(217, 74, 74, 0.15); color: var(--accent-red); border-color: var(--accent-red); }
+  .color-option.selected { transform: scale(1.02); box-shadow: 0 0 10px rgba(255,255,255,0.1); }
 
-        .timeline-bar {
-            position: absolute;
-            bottom: 20px;
-            right: 20px;
-            z-index: 100;
-            background: rgba(255,255,255,0.92);
-            border: 1px solid #d8d4cc;
-            border-radius: 12px;
-            padding: 16px 18px;
-            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
-            backdrop-filter: blur(10px);
-            max-width: 220px;
-        }
-        .timeline-bar h3 {
-            font-size: 10px;
-            text-transform: uppercase;
-            letter-spacing: 1.5px;
-            color: #9a9590;
-            margin-bottom: 12px;
-            font-weight: 600;
-        }
-        .timeline-events {
-            display: flex;
-            flex-direction: column;
-            gap: 3px;
-            max-height: 200px;
-            overflow-y: auto;
-        }
-        .timeline-events::-webkit-scrollbar { width: 4px; }
-        .timeline-events::-webkit-scrollbar-thumb { background: #d0ccc4; border-radius: 2px; }
-        .timeline-event {
-            display: flex;
-            align-items: flex-start;
-            gap: 8px;
-            cursor: pointer;
-            padding: 4px 6px;
-            border-radius: 6px;
-            transition: background 0.2s;
-        }
-        .timeline-event:hover { background: #f5f3ef; }
-        .timeline-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; margin-top: 4px; }
-        .timeline-event .t-name { font-size: 11px; color: #4a4540; font-weight: 500; }
-        .timeline-event .t-date { font-size: 9px; color: #b0aaa4; }
+  .map-container { flex: 1; position: relative; overflow: hidden; background: #1e2330; }
+  #mapCanvas { display: block; width: 100%; height: 100%; cursor: crosshair; }
 
-        .popup-overlay {
-            display: none;
-            position: fixed;
-            top: 0; left: 0;
-            width: 100%; height: 100%;
-            z-index: 500;
-            background: rgba(0,0,0,0.25);
-            backdrop-filter: blur(3px);
-        }
-        .popup-overlay.show { display: block; }
+  .controls-overlay { position: absolute; top: 20px; right: 20px; display: flex; flex-direction: column; gap: 8px; }
+  .control-btn {
+    width: 42px; height: 42px; background: var(--bg-panel); border: 1px solid var(--border);
+    border-radius: 10px; color: var(--text-primary); font-size: 1.4rem; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; transition: all 0.2s; box-shadow: var(--shadow);
+  }
+  .control-btn:hover { background: var(--accent-blue); border-color: var(--accent-blue); color: white; transform: scale(1.05); }
 
-        .popup {
-            position: fixed;
-            background: #fff;
-            border-radius: 16px;
-            box-shadow: 0 20px 70px rgba(0,0,0,0.2);
-            overflow: hidden;
-            width: 540px;
-            max-width: 94vw;
-            max-height: 90vh;
-            z-index: 501;
-            animation: popupIn 0.25s ease-out;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            display: flex;
-            flex-direction: column;
-        }
-        @keyframes popupIn {
-            from { opacity: 0; transform: translate(-50%, -50%) scale(0.92); }
-            to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
-        }
-        .popup-close {
-            position: absolute;
-            top: 12px; right: 14px;
-            background: rgba(255,255,255,0.9);
-            border: none;
-            width: 32px; height: 32px;
-            border-radius: 50%;
-            cursor: pointer;
-            font-size: 20px;
-            color: #888;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            z-index: 10;
-            transition: all 0.2s;
-        }
-        .popup-close:hover { background: #fff; color: #333; }
+  .legend {
+    position: absolute; bottom: 20px; left: 20px; background: rgba(28, 33, 46, 0.95);
+    padding: 14px 20px; border-radius: 12px; border: 1px solid var(--border);
+    font-size: 0.85rem; display: flex; gap: 20px; box-shadow: var(--shadow); flex-wrap: wrap; backdrop-filter: blur(10px);
+  }
+  .legend-item { display: flex; align-items: center; gap: 8px; }
+  .legend-marker { width: 14px; height: 14px; border-radius: 50%; }
+  .legend-line { width: 24px; height: 4px; border-radius: 4px; }
 
-        .popup-scroll {
-            overflow-y: auto;
-            flex: 1;
-            min-height: 0;
-        }
-        .popup-scroll::-webkit-scrollbar { width: 8px; }
-        .popup-scroll::-webkit-scrollbar-track { background: #f5f3ef; border-radius: 4px; }
-        .popup-scroll::-webkit-scrollbar-thumb { background: #c8c4bc; border-radius: 4px; }
-        .popup-scroll::-webkit-scrollbar-thumb:hover { background: #b0aaa4; }
+  .modal {
+    position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.8);
+    display: flex; align-items: center; justify-content: center; z-index: 100;
+    opacity: 0; pointer-events: none; transition: opacity 0.3s ease; backdrop-filter: blur(4px);
+  }
+  .modal.visible { opacity: 1; pointer-events: all; }
+  
+  .modal-content {
+    background: var(--bg-panel);
+    padding: 0;
+    border-radius: 20px;
+    width: 95%;
+    max-width: 900px;
+    max-height: 90vh;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+    border: 1px solid var(--border);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    transform: scale(0.95);
+    transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .modal.visible .modal-content { transform: scale(1); }
 
-        .popup-image-area {
-            width: 100%;
-            height: 280px;
-            background: #f0ede8;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            position: relative;
-            overflow: hidden;
-            flex-shrink: 0;
-        }
-        .popup-image-area img {
-            width: 100%; height: 100%;
-            object-fit: cover;
-            display: block;
-        }
-        .popup-image-area .placeholder {
-            text-align: center;
-            color: #c0bbb4;
-        }
-        .popup-image-area .placeholder svg { width: 40px; height: 40px; margin-bottom: 10px; }
-        .popup-image-area .placeholder span {
-            display: block;
-            font-size: 12px;
-            letter-spacing: 0.5px;
-        }
-        .popup-body { padding: 24px 28px 28px; }
-        .popup-body h2 {
-            font-size: 22px;
-            font-weight: 400;
-            color: #2a2520;
-            margin-bottom: 6px;
-        }
-        .popup-date {
-            font-size: 13px;
-            color: #b0aaa4;
-            letter-spacing: 0.5px;
-            margin-bottom: 18px;
-        }
-        .popup-body .description {
-            font-size: 14px;
-            color: #5a5550;
-            line-height: 1.8;
-            margin-bottom: 20px;
-            min-height: 50px;
-            white-space: pre-wrap;
-        }
-        .popup-body .description:empty::after {
-            content: 'Нажмите «Редактировать» для добавления текста...';
-            color: #d0ccc4;
-            font-style: italic;
-        }
-        .edit-area {
-            width: 100%;
-            min-height: 150px;
-            border: 1px solid #e0dcd6;
-            border-radius: 10px;
-            padding: 14px 16px;
-            font-family: inherit;
-            font-size: 14px;
-            color: #5a5550;
-            resize: vertical;
-            margin-bottom: 16px;
-            display: none;
-            line-height: 1.7;
-            background: #faf9f7;
-        }
-        .edit-area:focus { outline: none; border-color: #b0aaa4; background: #fff; }
-        .popup-actions { display: flex; gap: 10px; }
-        .btn {
-            padding: 10px 18px;
-            border-radius: 8px;
-            font-size: 13px;
-            font-family: inherit;
-            cursor: pointer;
-            transition: all 0.2s;
-            letter-spacing: 0.3px;
-            border: 1px solid #e0dcd6;
-            background: #fff;
-            color: #6a6560;
-        }
-        .btn:hover { border-color: #c0bbb4; color: #333; }
-        .btn-primary { background: #2a2520; color: #fff; border-color: #2a2520; }
-        .btn-primary:hover { background: #4a4540; }
-        .btn-danger { color: #c0392b; border-color: #e8d0cc; }
-        .btn-danger:hover { background: #fdf5f4; }
+  .modal-header {
+    padding: 20px 28px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    background: rgba(255,255,255,0.02);
+  }
+  .modal-header h2 { font-size: 1.3rem; font-weight: 600; margin: 0; }
+  .close-btn { background: none; border: none; color: var(--text-secondary); font-size: 1.8rem; cursor: pointer; line-height: 1; }
+  .close-btn:hover { color: white; transform: rotate(90deg); transition: 0.2s; }
 
-        .modal-overlay {
-            display: none;
-            position: fixed;
-            top: 0; left: 0;
-            width: 100%; height: 100%;
-            background: rgba(0,0,0,0.35);
-            z-index: 2000;
-            align-items: center;
-            justify-content: center;
-        }
-        .modal-overlay.show { display: flex; }
-        .modal {
-            background: #fff;
-            border-radius: 16px;
-            padding: 30px;
-            max-width: 500px;
-            width: 90%;
-            box-shadow: 0 20px 60px rgba(0,0,0,0.15);
-        }
-        .modal h2 { font-size: 18px; font-weight: 400; margin-bottom: 20px; color: #2a2520; }
-        .modal label {
-            display: block;
-            font-size: 11px;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            color: #b0aaa4;
-            margin-bottom: 6px;
-            margin-top: 16px;
-        }
-        .modal input, .modal textarea {
-            width: 100%;
-            border: 1px solid #e0dcd6;
-            border-radius: 8px;
-            padding: 10px 14px;
-            font-family: inherit;
-            font-size: 13px;
-            color: #5a5550;
-            background: #faf9f7;
-        }
-        .modal input:focus, .modal textarea:focus { outline: none; border-color: #c0bbb4; background: #fff; }
-        .modal textarea { min-height: 100px; resize: vertical; }
-        .modal-actions { display: flex; gap: 10px; margin-top: 24px; justify-content: flex-end; }
+  .modal-body {
+    padding: 28px;
+    overflow-y: auto;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 30px;
+  }
+  @media (max-width: 800px) { .modal-body { grid-template-columns: 1fr; } }
 
-        @media (max-width: 768px) {
-            .header { padding: 10px 16px; }
-            .header h1 { font-size: 14px; }
-            .info-panel, .legend-container, .timeline-bar { display: none; }
-            .popup { width: 96vw; max-height: 85vh; }
-            .popup-image-area { height: 200px; }
-        }
-    </style>
+  .modal-image-col {
+    background: #0d1017;
+    border-radius: 12px;
+    min-height: 300px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+  .modal-image-col img {
+    max-width: 100%;
+    max-height: 500px;
+    object-fit: contain;
+    display: block;
+  }
+  .modal-image-placeholder { color: var(--text-secondary); text-align: center; }
+
+  .modal-info-col { display: flex; flex-direction: column; gap: 20px; }
+  
+  .info-label { font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 6px; display: block; }
+  .info-text-view {
+    background: rgba(255,255,255,0.03);
+    padding: 16px;
+    border-radius: 10px;
+    line-height: 1.6;
+    font-size: 0.95rem;
+    white-space: pre-wrap;
+    border: 1px solid transparent;
+  }
+  .info-text-view.empty { color: var(--text-secondary); font-style: italic; }
+
+  .modal-actions {
+    display: flex; gap: 10px; margin-top: auto;
+  }
+
+  .element-list { max-height: 200px; overflow-y: auto; }
+  .list-item {
+    padding: 10px 12px; background: var(--bg-panel); border-radius: 8px;
+    margin-bottom: 8px; font-size: 0.85rem; display: flex; justify-content: space-between; align-items: center;
+    transition: background 0.2s; cursor: pointer;
+  }
+  .list-item:hover { background: rgba(74, 144, 217, 0.15); }
+  .delete-btn {
+    background: var(--accent-red); border: none; color: white; width: 26px; height: 26px;
+    border-radius: 6px; cursor: pointer; font-size: 1rem; display: flex; align-items: center;
+    justify-content: center; transition: background 0.2s; flex-shrink: 0;
+  }
+  .delete-btn:hover { background: #ff5c5c; }
+
+  .instructions {
+    font-size: 0.75rem; color: var(--text-secondary); line-height: 1.6;
+    padding: 12px; background: rgba(0,0,0,0.2); border-radius: 8px; border: 1px dashed var(--border);
+  }
+
+  .toast {
+    position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%) translateY(100px);
+    background: var(--bg-panel); border: 1px solid var(--accent-blue);
+    padding: 12px 24px; border-radius: 30px; box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    z-index: 200; font-weight: 500;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  ::-webkit-scrollbar { width: 8px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--text-secondary); }
+</style>
 </head>
 <body>
 
-<div class="header">
-    <div>
-        <h1>Отечественная война 1812</h1>
-        <p>Интерактивная карта ключевых сражений</p>
+<header>
+  <h1>⚔️ Отечественная война <span>1812</span></h1>
+  <button class="header-btn" onclick="showHelp()">💡 Как пользоваться</button>
+  <button class="header-btn" style="border-color: var(--accent-red); color: var(--accent-red);" onclick="clearAll()">🗑️ Очистить карту</button>
+</header>
+
+<div class="main-container">
+  <aside class="sidebar">
+    <div class="panel">
+      <div class="panel-title">🗺️ Фоновая карта</div>
+      <div class="form-group">
+        <label>URL изображения карты</label>
+        <input type="text" id="imageUrl" placeholder="https://upload.wikimedia.org/..." value="https://upload.wikimedia.org/wikipedia/commons/thumb/4/4a/Patriotic_War_of_1812.png/1920px-Patriotic_War_of_1812.png">
+      </div>
+      <button class="btn btn-primary" onclick="loadBackgroundImage()">Загрузить изображение</button>
     </div>
+
+    <div class="panel">
+      <div class="panel-title">📍 Добавить маркер</div>
+      <div class="form-group">
+        <label>Название</label>
+        <input type="text" id="markerName" placeholder="Например: Бородино">
+      </div>
+      <div class="form-group">
+        <label>Тип</label>
+        <select id="markerType">
+          <option value="battle">⚔️ Сражение</option>
+          <option value="city">🏛️ Город</option>
+          <option value="crossing">🌉 Переправа</option>
+        </select>
+      </div>
+      <button class="btn btn-primary" onclick="enableMarkerPlacement()">Добавить на карту</button>
+      <div class="instructions" id="markerHint" style="display:none; margin-top:10px;">
+        👆 Кликните на карту, чтобы установить маркер
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">➡️ Добавить маршрут</div>
+      <div class="form-group">
+        <label>Подпись</label>
+        <input type="text" id="arrowLabel" placeholder="Например: Отступление">
+      </div>
+      <div class="form-group">
+        <label>Цвет</label>
+        <div class="color-options">
+          <div class="color-option french selected" id="colorFrench" onclick="selectArrowColor('french')">🔵 Французы</div>
+          <div class="color-option russian" id="colorRussian" onclick="selectArrowColor('russian')">🔴 Русские</div>
+        </div>
+      </div>
+      <button class="btn btn-primary" onclick="enableArrowPlacement()">Рисовать стрелку</button>
+      <div class="instructions" id="arrowHint" style="display:none; margin-top:10px;">
+        1. Кликните начало стрелки<br>2. Кликните конец стрелки
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">📋 Объекты на карте</div>
+      <div class="element-list" id="elementList">
+        <div class="instructions" style="margin:0; text-align:center;">Карта пуста</div>
+      </div>
+    </div>
+  </aside>
+
+  <main class="map-container">
+    <canvas id="mapCanvas"></canvas>
+    
+    <div class="controls-overlay">
+      <button class="control-btn" onclick="zoomIn()">+</button>
+      <button class="control-btn" onclick="zoomOut()">−</button>
+      <button class="control-btn" onclick="resetView()" title="Сбросить масштаб">⌂</button>
+    </div>
+
+    <div class="legend">
+      <div class="legend-item"><div class="legend-marker" style="background:var(--accent-orange); border:2px solid #d48840;"></div><span>Сражение</span></div>
+      <div class="legend-item"><div class="legend-marker" style="background:var(--accent-blue); border:2px solid #3a7bc8;"></div><span>Город</span></div>
+      <div class="legend-item"><div class="legend-marker" style="background:#9b59b6; border:2px solid #8e44ad;"></div><span>Переправа</span></div>
+      <div class="legend-item"><div class="legend-line" style="background:var(--accent-blue);"></div><span>Французы</span></div>
+      <div class="legend-item"><div class="legend-line" style="background:var(--accent-red);"></div><span>Русские</span></div>
+    </div>
+  </main>
 </div>
 
-<div class="map-container" id="mapContainer">
-    <div class="map-canvas" id="mapCanvas">
-        <img class="map-image" id="mapImage" src="https://upload.wikimedia.org/wikipedia/commons/thumb/4/4a/Patriotic_War_of_1812.png/1920px-Patriotic_War_of_1812.png" alt="Карта Отечественной войны 1812" onerror="this.style.display='none'" />
+<!-- Help Modal -->
+<div class="modal" id="helpModal">
+  <div class="modal-content" style="max-width:500px;">
+    <div class="modal-header"><h2>Справка</h2><button class="close-btn" onclick="hideHelp()">×</button></div>
+    <div class="modal-body" style="display:block; gap:16px; color: var(--text-secondary); line-height:1.6;">
+      <p>1. <b>Фон:</b> Вставьте ссылку на картинку карты (Wikimedia и т.д.) и нажмите «Загрузить».</p>
+      <p>2. <b>Маркеры:</b> Выберите тип и название, кликните «Добавить», затем кликните на карту.</p>
+      <p>3. <b>Стрелки:</b> Выберите цвет и подпись, кликните «Рисовать», затем укажите начало и конец стрелки двумя кликами.</p>
+      <p>4. <b>Информация:</b> Кликните по маркеру, чтобы открыть большое окно с описанием и фото. Там же можно редактировать данные.</p>
+      <p>5. <b>Перемещение:</b> Зажмите левую кнопку мыши на любом объекте и тяните. Объекты двигаются независимо друг от друга.</p>
+      <p>6. <b>Удаление:</b> Двойной клик по объекту удаляет его.</p>
+    </div>
+  </div>
+</div>
+
+<!-- Info Modal (Large) -->
+<div class="modal" id="infoModal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h2 id="infoTitle">Информация</h2>
+      <button class="close-btn" onclick="closeInfoModal()">×</button>
+    </div>
+    <div class="modal-body">
+      <!-- Left Column: Image -->
+      <div class="modal-image-col" id="modalImageCol">
+        <div class="modal-image-placeholder">Изображение не добавлено</div>
+      </div>
+
+      <!-- Right Column: Info & Controls -->
+      <div class="modal-info-col">
         
-        <div class="info-panel">
-            <h3>О проекте</h3>
-            <p>Нажмите на точку для просмотра и редактирования информации</p>
-            <div class="stat-row">
-                <div class="stat"><div class="num">8</div><div class="label">Сражений</div></div>
-                <div class="stat"><div class="num">16</div><div class="label">Городов</div></div>
-                <div class="stat"><div class="num">6</div><div class="label">Месяцев</div></div>
-            </div>
+        <!-- View Mode -->
+        <div id="infoViewMode">
+          <div>
+            <span class="info-label">Описание</span>
+            <div id="infoDescText" class="info-text-view empty">Нет описания.</div>
+          </div>
+          <div style="margin-top: auto;">
+            <button class="btn btn-primary" onclick="switchToEdit()" style="margin-bottom:10px;">✏️ Редактировать данные</button>
+            <button class="btn btn-danger" onclick="deleteCurrentMarker()">🗑️ Удалить объект</button>
+          </div>
         </div>
 
-        <div class="filter-controls">
-            <button class="filter-btn active" data-filter="all" onclick="filterMarkers('all', this)">Все</button>
-            <button class="filter-btn" data-filter="battle" onclick="filterMarkers('battle', this)">Сражения</button>
-            <button class="filter-btn" data-filter="city" onclick="filterMarkers('city', this)">Города</button>
-            <button class="filter-btn" data-filter="retreat" onclick="filterMarkers('retreat', this)">Переправы</button>
+        <!-- Edit Mode -->
+        <div id="infoEditMode" style="display:none;">
+          <div class="form-group">
+            <label>Ссылка на изображение</label>
+            <input type="text" id="editImgUrl" placeholder="https://example.com/photo.jpg" oninput="previewEditImage()">
+          </div>
+          <div class="form-group">
+            <label>Описание / Историческая справка</label>
+            <textarea id="editDesc" rows="6" placeholder="Введите текст здесь..."></textarea>
+          </div>
+          <div class="modal-actions">
+            <button class="btn btn-primary" onclick="saveMarkerInfo()" style="flex:1;">💾 Сохранить</button>
+            <button class="btn btn-outline" onclick="switchToView()" style="flex:1;">Отмена</button>
+          </div>
         </div>
 
-        <div class="legend-container">
-            <h3>Условные обозначения</h3>
-            <div class="legend-item">
-                <div class="legend-icon battle"></div>
-                <span>Ключевое сражение</span>
-            </div>
-            <div class="legend-item">
-                <div class="legend-icon city"></div>
-                <span>Город</span>
-            </div>
-            <div class="legend-item">
-                <div class="legend-icon retreat"></div>
-                <span>Переправа / Отступление</span>
-            </div>
-            <hr class="legend-divider">
-            <div class="legend-item">
-                <div class="legend-arrow blue"></div>
-                <span>Наступление французов</span>
-            </div>
-            <div class="legend-item">
-                <div class="legend-arrow orange"></div>
-                <span>Отступление / Наступление русских</span>
-            </div>
-        </div>
-
-        <div class="timeline-bar">
-            <h3>Хронология</h3>
-            <div class="timeline-events" id="timelineEvents"></div>
-        </div>
+      </div>
     </div>
+  </div>
 </div>
 
-<div class="popup-overlay" id="popupOverlay" onclick="closePopup(event)">
-    <div class="popup" id="popup" onclick="event.stopPropagation()">
-        <button class="popup-close" onclick="closePopup()">&times;</button>
-        <div class="popup-scroll">
-            <div id="popupContent"></div>
-        </div>
-    </div>
-</div>
-
-<div class="modal-overlay" id="imageModal">
-    <div class="modal">
-        <h2>Загрузить изображение</h2>
-        <label>URL изображения</label>
-        <input type="text" id="imageUrlInput" placeholder="https://example.com/image.jpg">
-        <div class="modal-actions">
-            <button class="btn" onclick="closeImageModal()">Отмена</button>
-            <button class="btn btn-primary" onclick="saveImage()">Сохранить</button>
-        </div>
-    </div>
-</div>
+<div class="toast" id="toast">Сохранено!</div>
 
 <script>
-const battleData = [
-    { id: 1, name: "Кёнигсберг", x: 22, y: 28, type: "city", date: "Июнь 1812", image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQyzArss-FN-P-dAlJYRFua9sp8YaODlYVu1w&s", description: "Для Наполеона Кёнигсберг (ныне Калининград) в 1812 году стал главным тыловым оплотом и «магазином» всей Великой армии. Город служил крупнейшей перевалочной базой, где концентрировались колоссальные запасы продовольствия, боеприпасов и медикаментов перед вторжением в Россию. Через него шло основное снабжение войск, а сам Кёнигсберг превратился в огромный госпиталь и ремонтную мастерскую. В конце года значение города изменилось: он стал точкой сбора для остатков разбитой французской армии, отступавшей от Москвы. Однако именно здесь наиболее остро проявился политический кризис — падение Кёнигсберга и переход Пруссии на сторону России после Таурогенской конвенции окончательно разрушили тыл Наполеона и открыли русской армии путь в Европу." },
-    { id: 2, name: "Тильзит", x: 25, y: 32, type: "city", date: "Июнь 1812", image: "https://upload.wikimedia.org/wikipedia/commons/9/95/Tilsitz_1807.JPG", description: "В 1812 году Тильзит (ныне Советск) играл роль важнейшего тылового и распределительного центра для левого крыла армии Наполеона. Расположенный на самой границе с Российской империей, город стал отправной точкой для переправы через Неман корпуса маршала Макдональда, нацеленного на захват Риги. Тильзит был превращен в огромный склад продовольствия и амуниции, через который шло снабжение войск, действовавших в Прибалтике. В конце кампании город приобрел трагическое значение для французов: именно через него в декабре 1812 года проходили деморализованные остатки разбитых частей, спасаясь от преследования русской армии. Оставление Тильзита ознаменовало для Наполеона окончательную потерю контроля над Пруссией и перенос боевых действий уже за пределы границ Российской империи." },
-    { id: 3, name: "Рига", x: 28, y: 12, type: "city", date: "1812", image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ66mxXYecs1EYKduJ-NThjDvRl22AIRk6rww&s", description: "Значение Риги в войне 1812 года заключалось прежде всего в том, что она была неприступным барьером на пути к Санкт-Петербургу. Статус мощной крепости позволил городу сковать значительные силы маршала Макдональда, не давая французам возможности наступать на север или соединиться с основной армией Наполеона. Как важнейший порт на Балтике, Рига блокировала противнику доступ к морским путям снабжения и одновременно обеспечивала связь России с британским флотом. В итоге героическая оборона города не только сорвала стратегические планы Наполеона на фланге, но и создала условия для дипломатического перелома, вынудив прусские войска прекратить поддержку Франции и выйти из войны." },
-    { id: 4, name: "Динабург", x: 32, y: 18, type: "city", date: "1812", image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTmeDWW2mR3Cm1yk6lP7KmFoYngfzjsk5um2A&s", description: "Динабург (нынешний Даугавпилс) в 1812 году имел критическое значение как важнейший стратегический пункт на пути к Санкт-Петербургу, поскольку именно здесь находилась единственная укрепленная переправа через Западную Двину. Город должен был стать мощным опорным пунктом во второй линии обороны русской армии, однако к началу войны строительство Динабургской крепости еще не было завершено. Тем не менее, гарнизон под командованием генерала Гамена совершил настоящий подвиг, в течение нескольких дней отражая атаки превосходящих сил корпуса маршала Удино. Это сопротивление заставило французское командование изменить планы и отказаться от немедленного форсирования реки в этом месте. Несмотря на то что позже русские войска оставили недостроенную крепость, героическая оборона Динабурга задержала продвижение противника на север, измотала его силы и выиграла драгоценное время для прикрытия петербургского направления." },
-    { id: 5, name: "Вильно", x: 35, y: 38, type: "city", date: "28 июня 1812", image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS6dnySwF2rSjJj5dU8RZ3jx7RJp2jbc3nvMw&s", description: "Вильно (нынешний Вильнюс) в 1812 году имел исключительное значение как политический и административный центр Литвы, ставший первой «столицей» Наполеона на территории Российской империи. Город служил главной операционной базой Великой армии: здесь располагались огромные склады продовольствия, штаб-квартира императора и администрация освобожденных польско-литовских земель. Именно через Вильно шло основное наступление на Москву, и здесь же Наполеон надеялся закрепиться в случае неудачи. В конце войны город превратился в место гуманитарной катастрофы: во время катастрофического отступления в декабре 1812 года десятки тысяч замерзших и голодных солдат заполонили улицы Вильно, но город не смог их прокормить и защитить. Взятие Вильно русскими войсками под командованием Кутузова ознаменовало фактическое завершение изгнания Наполеона из пределов России и стало триумфальной точкой в зимней кампании." },
-    { id: 6, name: "Сражение под Вильно", x: 36, y: 40, type: "battle", date: "28 июня 1812", image: "https://tunnel.ru/tmp/HM2iCGtxb1VINQ94keZ6/10-dekabrya-1812-goda-pod-vilno-(nyine-%E2%80%93-vilnyus).jpg", description: "Взятие Вильно в июне 1812 года — занятие города французскими войсками в начале вторжения, прошедшее без масштабного сражения из-за отступления русской армии. Наполеон вошел в город 28 июня, установив оккупационный режим, а в декабре 1812 года город стал свидетелем разгрома «Великой армии» при отступлении.\n\nНачало оккупации (28 июня 1812): Русская армия под командованием Александра I и Барклая-де-Толли покинула Вильно, уничтожив склады и провиант, чтобы они не достались врагу. Французские войска заняли город почти без боя.\n\n«Великое княжество Литовское»: Наполеон создал в Вильно временное правительство, пытаясь привлечь на свою сторону местные элиты, однако политика французов быстро превратилась в жесткую оккупацию.\n\nИтоги для Наполеона: Взятие Вильно рассматривалось как первый успех кампании, была даже выпущена медаль «За взятие Вильно».\n\nФинал (декабрь 1812): При отступлении из Москвы в декабре 1812 года остатки «Великой армии» прошли через Вильно, потеряв там огромные трофеи (140 орудий, склады, тысячи пленных). Сражение под Вильно стало символом начала тяжелого отступления российской армии в начале войны." },
-    { id: 7, name: "Гродно", x: 32, y: 45, type: "city", date: "1812", image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTsxvhgrqo-boyrxq5yLprYIcWDPzDtw8W-cg&s", description: "Гродно в 1812 году стал важнейшим плацдармом для правого фланга наполеоновской армии. Расположенный на Немане, город был одной из первых точек вторжения, где реку форсировали части под командованием брата императора — Жерома Бонапарта. Для Наполеона Гродно имел критическое логистическое значение как крупная база снабжения и главный связующий пункт между основными силами и южными группировками. Однако именно здесь произошел один из первых серьезных стратегических сбоев французов: задержка войск Жерома в Гродно позволила русской 2-й Западной армии генерала Багратиона ускользнуть от окружения и позже соединиться с основными силами под Смоленском. При отступлении Великой армии город стал ареной ожесточенных стычек, пока в декабре он не был окончательно освобожден летучим партизанским отрядом Дениса Давыдова, что ознаменовало полную очистку этого направления от неприятеля." },
-    { id: 8, name: "Белосток", x: 30, y: 52, type: "city", date: "1812", image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTnhr15mboobGjmdbTTqqrfMhceoo-jHCSLiw&s", description: "Белосток в 1812 году занимал особое положение, так как был центром Белостокской области, которая входила в состав Российской империи, но находилась в непосредственной близости к Варшавскому герцогству. Город имел стратегическое значение как пограничный узел на южном фланге, через который проходили пути снабжения и связи между главными силами Наполеона и австрийским вспомогательным корпусом генерала Шварценберга. В начале войны Белосток был занят французскими союзниками, а Наполеон планировал использовать его ресурсы для обеспечения войск, действовавших на волынском и литовском направлениях. Однако из-за близости к активным действиям русской 3-й армии генерала Тормасова город постоянно находился в зоне угрозы, что заставляло французов держать здесь значительные резервы. В конце кампании, при отступлении Великой армии, Белосток стал одним из пунктов, через которые остатки деморализованных войск прорывались обратно в сторону Варшавы, и его возвращение под контроль России в начале 1813 года ознаменовало полное восстановление западных рубежей империи." },
-    { id: 9, name: "Брест-Литовск", x: 28, y: 62, type: "city", date: "1812", image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ2xga2MSAMdstBXMm40XVKfWnJgRhZnuv_GA&s", description: "Брест-Литовск в 1812 году играл роль ключевого стратегического узла на южном фланге войны, являясь главными «воротами» из Варшавского герцогства в пределы Российской империи. Город имел колоссальное логистическое значение, так как через него проходили основные дороги, связывавшие тыловые базы Наполеона в Европе с действующими на юге войсками — австрийским корпусом Шварценберга и саксонским корпусом Ренье. В течение всей кампании за Брест шли ожесточенные маневренные бои: город неоднократно переходил из рук в руки, служа опорой то для французских союзников, то для русской 3-й Обсервационной армии генерала Тормасова. Удержание или захват Бреста позволяли контролировать всё волынское направление и угрожать коммуникациям противника, растянувшимся вглубь России. Окончательное освобождение Брест-Литовска в конце 1812 года стало важным этапом в выдавливании врага за пределы империи и обеспечило русской армии безопасный плацдарм для начала Заграничного похода." },
-    { id: 10, name: "Сражение под Городечно", x: 26, y: 68, type: "battle", date: "12 августа 1812", image: "https://my-places.by/_next/image?url=https%3A%2F%2Fstorage.googleapis.com%2Fmy-places-bucket-1%2Fimages%2Fblob-1730372203445&w=3840&q=75", description: "Сражение под Городечно состоялось 31 июля (12 августа) 1812 года во время Отечественной войны, став крупнейшей битвой на территории современной Брестской области. Русская 3-я армия генерала А.П. Тормасова успешно сдерживала превосходящие силы союзников Наполеона (саксонцы и австрийцы), сохранив боеспособность, но отступив после боя.\n\nКлючевые детали сражения:\n\nДата: 31 июля (12 августа по новому стилю) 1812 года.\nМесто: У местечка Городечно (Пружанский район) и деревни Поддубно.\nУчастники: 3-я русская армия (А.П. Тормасов) против австро-саксонского корпуса (К.Ф. Шварценберг, Ж. Ренье).\nХод: Русские войска заняли позицию за рекой Городечненка, где в течение дня отбивали атаки, понеся значительные потери, но не допустив окружения.\nИтог: Сражение считается тактически неопределенным, но стратегически — успешным сдерживанием для русской стороны. Тормасов, узнав о подходе подкреплений к противнику, ночью отступил к Кобрину. В память о битве в 1912 году была построена каплица в деревне Поддубно." },
-    { id: 11, name: "Сражение под Миром", x: 33, y: 55, type: "battle", date: "10 июля 1812", image: "https://cdn.ruwiki.ru/commonswiki/files/thumb/a/ac/Platov3.jpg/1200px-Platov3.jpg", description: "Сражение под Миром (9–10 июля 1812 г.) — первый крупный арьергардный бой Отечественной войны 1812 года, произошедший возле местечка Мир (Гродненская губерния, ныне Беларусь). Казачий корпус М.И. Платова разбил кавалерийскую дивизию генерала Рожнецкого из армии Наполеона, обеспечив отход 2-й армии Багратиона.\n\nОсновные факты\nДата: 27—28 июня по старому стилю / 9—10 июля по новому стилю 1812 года.\nМесто: Окрестности местечка Мир (совр. Гродненская область, Беларусь).\nУчастники: Авангард русской армии под командованием генерал-лейтенанта М. И. Платова против польской кавалерийской дивизии генерала А. Рожнецкого (в составе армии Наполеона).\nИтог: Победа русских войск. Разгром польской кавалерии, задержание продвижения французских войск.\n\nХод сражения\nПервый день (9 июля): Казаки Платова скрытно подошли к Миру, обнаружили и атаковали польские полки, вынудив их отступить к местечку. Под Миром произошли жестокие кавалерийские стычки.\nВторой день (10 июля): Польская дивизия Рожнецкого, усиленная подкреплениями, попыталась контратаковать, но Платов использовал притворное отступление. Заманив кавалерию противника в засаду, казаки окружили и практически полностью уничтожили её.\n\nЗначение\nПервая победа: Это был один из первых успешных боев, поднявший боевой дух русской армии.\nСтратегическое значение: Сражение позволило 2-й западной армии князя Багратиона выиграть время и спокойно отойти к Слуцку, оторвавшись от преследователей.\nАрьергардный успех: Русские казаки доказали свое превосходство в кавалерийском бою в условиях начала кампании 1812 года." },
-    { id: 12, name: "Минск", x: 38, y: 48, type: "city", date: "1812", image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTnhr15mboobGjmdbTTqqrfMhceoo-jHCSLiw&s", description: "Минск в 1812 году играл роль главного тылового склада и важнейшего распределительного центра Великой армии на центральном направлении. Наполеон придавал городу огромное значение, превратив его в крупнейшую базу продовольствия, фуража и медикаментов, которая должна была обеспечивать войска во время их похода на Москву и, что более важно, в случае их отступления. Именно на минские запасы французский император возлагал надежды во время зимнего отхода, планируя перезимовать в городе и восстановить силы. Однако блестящий маневр русских войск под командованием адмирала Чичагова сорвал эти планы: взятие Минска в ноябре 1812 года лишило отступающего Наполеона последних надежд на нормальное снабжение и теплые квартиры. Потеря города стала предвестником финальной катастрофы французов на Березине, так как лишила их не только еды, но и критически важного стратегического пункта, прикрывавшего путь к западной границе." },
-    { id: 13, name: "Могилёв", x: 45, y: 46, type: "city", date: "1812", image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS10uC4rVYd2VUGPrkJb1c2gRta0x5dGj5hXw&s", description: "Могилёв в 1812 году стал местом ожесточенного столкновения, которое определило судьбу соединения русских армий в начале войны. Город имел важнейшее значение как стратегический пункт на Днепре, захват которого позволял французам вбить клин между 1-й армией Барклая-де-Толли и 2-й армией Багратиона. Именно здесь, у деревни Салтановка под Могилёвом, корпус маршала Даву преградил путь Багратиону, пытавшемуся прорваться на соединение с основной группировкой. Несмотря на героические атаки корпуса генерала Раевского, русским войскам не удалось выбить французов из города, что вынудило Багратиона совершить сложный обходной маневр и переправляться через Днепр южнее. Для Наполеона Могилёв на несколько месяцев стал важной тыловой базой и госпитальным центром, однако потеря контроля над городом в ходе русского контрнаступления осенью 1812 года окончательно лишила французскую армию устойчивой опоры на Днепровском рубеже." },
-    { id: 14, name: "Гомель", x: 48, y: 60, type: "city", date: "1812", image: "https://pic.belkagomel.by/2022/09/pri-rumyancevyh-gomel.jpg", description: "Гомель в 1812 году находился в стороне от главных театров военных действий, но играл важную роль как тыловая база и центр формирования резервов для русской армии. Город принадлежал видному государственному деятелю Николаю Румянцеву, который активно содействовал обороне. Значение Гомеля заключалось в его расположении на южном направлении: он служил важным пунктом сбора ополчения и продовольствия, которое направлялось для поддержки 2-й Западной армии Багратиона и 3-й армии Тормасова. Благодаря тому, что основные силы Наполеона двигались севернее, Гомель избежал оккупации и разрушения, став надежным тыловым узлом, через который координировались действия партизанских отрядов и летучих корпусов, действовавших на коммуникациях французов в Белоруссии." },
-    { id: 15, name: "Витебск", x: 42, y: 30, type: "city", date: "16–17 августа 1812", image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTAKN38LsopZmlbqctFDkduOQ8aN0kpDAb5MA&s", description: "Витебск в 1812 году стал местом, где Наполеон всерьез рассматривал возможность прекращения наступления и завершения кампании этого года. Город имел огромное значение как крупный транспортный узел на пути к Москве и стратегический пункт в междуречье Двины и Днепра. Заняв Витебск после упорных боев, Наполеон планировал дать здесь отдых измотанной Великой армии, наладить тылы и дождаться подтягивания резервов. Именно в Витебске император произнес знаменитую фразу о том, что кампания 1812 года окончена, однако позже изменил решение и двинулся дальше, что стало для него роковой ошибкой. При отступлении французов Витебск снова стал ареной ожесточенных столкновений, а его освобождение русскими войсками позволило окончательно перерезать пути снабжения Наполеона и усилить давление на его центральную группировку." },
-    { id: 16, name: "Сражение под Полоцком", x: 40, y: 25, type: "battle", date: "18 августа 1812", image: "https://upload.wikimedia.org/wikipedia/commons/d/d3/Battle_polotsk.jpg", description: "Сражения под Полоцком в 1812 году — два важных эпизода Отечественной войны (август и октябрь), в ходе которых русские войска корпуса генерала П. Х. Витгенштейна противостояли французским и союзным войскам (Удино, Сен-Сира, Виктора), защищая петербургское направление. Итогом стал срыв наступления французов на север и освобождение Полоцка.\n\nОсновные сражения 1812 года:\nПервое сражение (5-6 (17-18) августа 1812 года): Бой между 1-м пехотным корпусом Витгенштейна и корпусом маршала Удино. В результате упорных боев существенного преимущества ни одна сторона не добилась, но наступление французов на Санкт-Петербург было остановлено.\nВторое сражение (6-8 (18-20) октября 1812 года): Русские войска атаковали и после двухдневного штурма освободили Полоцк. Французский гарнизон был разбит, что укрепило позиции русской армии на северном направлении.\n\nИсторическое значение:\nСражения под Полоцком предотвратили прорыв Наполеона к Санкт-Петербургу и сковали значительные силы противника, не позволив им соединиться с главной армией Наполеона во время её отступления из Москвы." },
-    { id: 17, name: "Сражение под Смоленском", x: 52, y: 40, type: "battle", date: "16–17 августа 1812", image: "https://warsonline.info/wp-content/uploads/2012/08/smolensk-krivonogov.jpg", description: "Смоленское сражение в августе 1812 года стало первым крупным столкновением главных сил русской армии и Великой армии Наполеона в ходе Отечественной войны. Город Смоленск имел ключевое стратегическое значение: он прикрывал дорогу на Москву и служил важным узлом коммуникаций, поэтому обе стороны рассматривали его как опорный пункт для дальнейших действий. К этому моменту русским армиям удалось соединиться: 1-я армия Барклая де Толли и 2-я армия Багратиона объединились, что лишило Наполеона возможности разбить их поодиночке. Французский император стремился навязать генеральное сражение и уничтожить основные силы противника, тогда как русское командование продолжало придерживаться стратегии изматывания и избегания решающей битвы в невыгодных условиях. В начале августа французские корпуса подошли к Смоленску и попытались сходу овладеть городом. Русские войска заняли оборону, используя старые крепостные стены и городскую застройку. Бои носили ожесточённый характер: французская артиллерия интенсивно обстреливала город, вызывая пожары, а пехота предпринимала штурмы отдельных участков обороны. Особенно напряжённые бои развернулись 16–17 августа. Русские части, включая дивизии под командованием Раевского и Дохтурова, удерживали позиции, нанося противнику серьёзные потери. Арьергардные действия сочетались с упорной обороной: с одной стороны, войска сдерживали натиск, с другой — готовились к организованному отходу. Несмотря на сопротивление, удержание Смоленска становилось всё менее целесообразным. Город горел, снабжение осложнялось, а Наполеон подтягивал всё новые силы. Барклай де Толли принял решение оставить Смоленск, чтобы сохранить армию. Отход был проведён ночью и в относительном порядке, что позволило избежать окружения. Французы заняли разрушенный город, однако ожидаемого стратегического результата не достигли. Русская армия сохранила боеспособность и продолжила отступление к Москве, готовясь к следующему крупному сражению. При этом потери и усталость французских войск росли, а их коммуникации становились всё более уязвимыми. Смоленское сражение показало, что быстрая победа Наполеона становится маловероятной. Русская стратегия оправдывала себя: избегая полного разгрома и нанося противнику урон, армия постепенно втягивала его вглубь страны, где преимущества Великой армии таяли с каждым днём." },
-    { id: 18, name: "Переправа через Березину", x: 44, y: 44, type: "retreat", date: "26–29 ноября 1812", image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSDQIiTi6eCnRWjsefXiNRHOZUjU1oSOgYYWQ&s", description: "Переправа через Березину — ключевое сражение войны 1812 года (26–29 ноября), в ходе которого остатки «Великой армии» Наполеона переправились через реку Березина (Беларусь) под Борисовом (местечко Студёнка), спасаясь от окружения русской армией. Несмотря на огромные потери, Наполеон смог вырваться, сохранив часть войск.\n\nОсновные факты о переправе:\nДата: 14–17 (26–29) ноября 1812 года.\nМесто: Деревня Студёнка, недалеко от Борисова.\nИтог: Армия Наполеона переправилась, но потеряла около 50 000 человек (убитыми, утонувшими, пленными).\nОсобенность: Наполеон использовал отвлекающий маневр, заставив адмирала Чичагова ждать у Борисова, пока французские понтонеры строили мосты в Студёнке.\nИсторическое значение: Переправа стала символом катастрофы французской армии и героических усилий по её спасению. На левом берегу были брошены обозы и десятки тысяч отставших солдат. Сражение на Березине фактически завершило уничтожение основной части «Великой армии»." },
-    { id: 19, name: "Бородинское сражение", x: 62, y: 38, type: "battle", date: "7 сентября 1812", image: "https://ggk-gorodec.ru/media/plg_system_wresizer/resize/acfd1625571189f8d1f9f8505076cbad..jpg", description: "Бородинское сражение стало главным и самым кровопролитным эпизодом Отечественной войны 1812 года. Оно произошло 26 августа (7 сентября) 1812 года у села Бородино и стало попыткой Наполеона разгромить русскую армию в одном решающем бою, но эта задача так и не была выполнена. Перед сражением Кутузов выбрал позицию, которая позволяла использовать пересечённую местность, овраги и господствующие высоты для обороны и манёвра резервами. Русская армия насчитывала около 120 тысяч человек и 640 орудий, французская — примерно 135 тысяч человек и 587 орудий. Это означало, что бой должен был стать не только столкновением армий, но и проверкой всей системы обороны, артиллерии и выносливости солдат. Утром сражение началось мощной артиллерийской канонадой, после чего основные удары французов пришлись по левому флангу русской позиции — на Багратионовы флеши и затем на батарею Раевского. Бои за эти укрепления были особенно ожесточёнными: позиции несколько раз переходили из рук в руки, а обе армии несли тяжёлые потери. Французские корпуса действовали последовательно и упорно, пытаясь проломить оборону, тогда как русские части контратаковали, выигрывая время и срывая общий замысел Наполеона. К вечеру французы сумели захватить часть ключевых укреплений, но главную цель не достигли — русская армия не была уничтожена и сохранила боеспособность. После боя Кутузов принял трудное решение отвести войска, чтобы не рисковать их окружением и сохранить армию для дальнейшей войны. Именно поэтому Бородино часто называют сражением без явного победителя: тактически оно оказалось очень тяжёлым для русских, но стратегически подорвало силы Наполеона. Значение Бородинского сражения огромно. Оно показало, что французская армия уже не способна добиться быстрой победы, а русская армия, даже оставив поле боя, сохранила ядро и волю к сопротивлению. Это стало одной из важнейших причин последующего краха наполеоновского похода на Россию." },
-    { id: 20, name: "Москва", x: 72, y: 35, type: "city", date: "14 сентября — 19 октября 1812", image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRx59CHH4sibOa9_4n__mpoNR_W_xV2xh_lhA&s", description: "Москва в 1812 году стала главной стратегической и психологической целью Наполеона, но её захват превратился для него в смертельную ловушку. Значение города было уникальным: Москва воспринималась как «сердце России», и Наполеон был уверен, что её падение заставит Александра I подписать мир. Однако оставление города русскими войсками и последовавший за этим великий пожар, уничтоживший три четверти зданий и колоссальные запасы продовольствия, лишили французскую армию возможности здесь закрепиться.\n\nНаходясь в Москве, Наполеон оказался в политическом тупике и стратегическом окружении: город не принёс мира, а лишь растянул коммуникации французской армии и сделал её уязвимой для ударов партизан и регулярных войск Кутузова. Тридцатидневное «сидение» в Москве привело к полному моральному разложению Великой армии. В итоге Москва стала точкой невозврата: именно отсюда началось позорное отступление, закончившееся гибелью наполеоновских войск. Для русского народа сожженная Москва стала символом жертвенности и общенационального единства в борьбе с захватчиком." },
-    { id: 21, name: "Тарутино", x: 68, y: 48, type: "city", date: "18 октября 1812", image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQRYS50UYX-MTUqaabfGtYrXv0M9Za9kByJWA&s", description: "Тарутино в 1812 году стало местом стратегического перелома, который изменил ход всей войны. После оставления Москвы Кутузов совершил знаменитый маневр, расположив армию в Тарутинском лагере, что позволило прикрыть богатые южные губернии и оружейные заводы Тулы. Значение Тарутино заключалось в том, что здесь русская армия, находясь в безопасности, смогла восстановить силы, пополниться резервами и ополчением, в то время как наполеоновские войска в Москве таяли от голода и дезорганизации. Именно здесь произошло Тарутинское сражение, ставшее первой активной наступательной победой русских войск после Бородина. Этот успех окончательно убедил Наполеона в невозможности мира и заставил его начать отступление из Москвы, при этом стратегическое положение Тарутино вынудило его уходить по разоренной Смоленской дороге, что привело к гибели его армии." },
-    { id: 22, name: "Малоярославецкое сражение", x: 70, y: 55, type: "battle", date: "24 октября 1812", image: "https://livingheritage.ru/photos/brand/6634.jpg", description: "Малоярославецкое сражение — это крупное сражение Отечественной войны 1812 года, которое произошло 12 (24) октября вскоре после того, как армия Наполеона покинула Москву. Эта битва стала стратегическим переломом в войне, так как лишила французов возможности отступить через богатые провиантом южные губернии.\n\nОсновные факты\nДата: 12 (24) октября 1812 года.\nПродолжительность: Ожесточенный бой длился около 18 часов.\nИтог в городе: Малоярославец 8 раз переходил из рук в руки и к концу дня был практически полностью сожжен и разрушен (уцелело всего около 20 домов).\nУчастники: С обеих сторон в битве было задействовано примерно по 25 тысяч человек. Первым в бой вступил корпус генерала Д. С. Дохтурова.\n\nСтратегическое значение\nХотя формально к концу дня город остался в руках французов, русские войска заняли укрепленные позиции южнее города, преградив путь на Калугу. Срыв планов Наполеона: Французский император не решился на новое генеральное сражение, чтобы прорваться на юг к продовольственным складам. Начало отступления: 14 (26) октября Наполеон отдал приказ отходить к Можайску, что означало возвращение на уже разоренную Старую Смоленскую дорогу. Перелом в войне: С этого момента стратегическая инициатива окончательно перешла к русской армии.\n\nПамять и наследие\nЧерноостровский монастырь: Свято-Никольский монастырь в Малоярославце сильно пострадал в ходе боя. Позже он был восстановлен как памятник событиям 1812 года.\nРеконструкция: Ежегодно в октябре в городе проводится масштабная военно-историческая реконструкция сражения." },
-    { id: 23, name: "Калуга", x: 66, y: 60, type: "city", date: "1812", image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ68kqtRybWBj1pysX6hy3yGh6IAaY_SxzQAw&s", description: "Калуга в 1812 году сыграла роль главного тылового арсенала и «кормильца» русской армии, став непреодолимым барьером для Наполеона. Город имел колоссальное значение как крупнейшая база снабжения, где были сосредоточены запасы продовольствия, фуража и обмундирования, собранные со всей страны для войск Кутузова. После оставления Москвы Наполеон отчаянно стремился прорваться к Калуге, чтобы захватить эти ресурсы и уйти на не разоренную войной Калужскую дорогу, ведущую в южные губернии. Однако благодаря Тарутинскому маневру русская армия перекрыла этот путь, а кровопролитное сражение под Малоярославцем заставило императора окончательно отказаться от планов на Калугу. Стойкость этого направления вынудила французов вернуться на ими же опустошенную Смоленскую дорогу, что обрекло Великую армию на голод и гибель. Таким образом, Калуга, оставшись в тылу и не пустив врага, обеспечила русской армии возможность восстановить силы и перейти в решительное контрнаступление." },
-    { id: 24, name: "Тула", x: 75, y: 62, type: "city", date: "1812", image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRJH0rwKvr29M8ZLLY2RNfF05EgJ1naMlBPgg&s", description: "Тула в 1812 году играла роль главного оборонного арсенала России и была одной из важнейших стратегических целей, к которым стремился Наполеон. Значение города определялось прежде всего Тульским оружейным заводом — единственным на тот момент предприятием, способным массово обеспечивать армию огнестрельным и холодным оружием.\n\nПосле падения Москвы угроза Туле стала критической, так как её захват лишил бы русскую армию средств к ведению войны. Чтобы защитить город, Кутузов совершил Тарутинский маневр, перекрыв путь французским корпусам. В это время Тула превратилась в единый военный лагерь: оружейники работали круглосуточно, увеличив выпуск ружей в несколько раз, а из местных жителей было сформировано многочисленное и хорошо вооруженное ополчение. Стойкость этого направления вынудила Наполеона отказаться от попыток прорыва на юг, что сохранило для России её промышленную базу и позволило полностью перевооружить армию для решающего контрнаступления." },
-    { id: 25, name: "Смоленск", x: 52, y: 42, type: "city", date: "1812", image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQfWDRB4p5raMfZZLMsNXd141-HoVYp5UDXuw&s", description: "Смоленск в 1812 году по праву называли «ключом к Москве» и «священным городом», а его значение для всей кампании было определяющим. Город стал местом первого по-настоящему масштабного и кровопролитного сражения, в котором Наполеон надеялся навязать русской армии генеральное сражение и закончить войну. Именно под Смоленском произошло важнейшее событие начального периода войны — соединение 1-й и 2-й западных армий Барклая-де-Толли и Багратиона, что сорвало план Наполеона разбить их поодиночке. Ожесточенная оборона пылающего города заставила Великую армию понести огромные потери и показала французам, что война принимает характер народной и беспощадной. После оставления русскими войсками Смоленск превратился для Наполеона в главную тыловую базу на пути к Москве, однако на обратном пути он же стал местом крушения последних надежд французов: город оказался разорен, запасы продовольствия разграблены, а отступление через него окончательно превратило Великую армию в дезорганизованную толпу." },
-    { id: 26, name: "Полоцк", x: 40, y: 23, type: "city", date: "1812", image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcToydqvr8sP16MN9p54YzQbVWW7Om8bIO4AIg&s", description: "Полоцк в 1812 году стал ключевым узлом обороны петербургского направления и местом двух важнейших сражений. Город занимал критически важную позицию на Западной Двине, разделяя северный фланг французов и их основные силы, шедшие на Москву. Именно здесь русские войска под командованием генерала Витгенштейна на протяжении нескольких месяцев сдерживали корпуса маршалов Удино и Сен-Сира, не давая им прорваться к столице империи. Полоцк превратился в мощный укрепленный лагерь, который служил французам главной опорой на севере, пока в октябре в ходе кровопролитного штурма русские войска не освободили город. Победа под Полоцком окончательно сняла угрозу Санкт-Петербургу и позволила начать окружение отступающей армии Наполеона, поставив под удар его коммуникации." },
-    { id: 27, name: "Вязьма", x: 58, y: 38, type: "city", date: "1812", image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcST4-D2I8xgUI2C7w7S2oNkw0Jgp-YsFoi4KQ&s", description: "Вязьма в 1812 году стала местом первого крупного поражения Наполеона во время его отступления из Москвы. Город имел критическое значение как важный транспортный узел на Старой Смоленской дороге, где пересекались пути снабжения Великой армии. Именно здесь в октябре произошло масштабное сражение, в котором русские войска под командованием генерала Милорадовича и казаки атамана Платова нанесли сокрушительный удар по четырем французским корпусам. Значение битвы под Вязьмой заключалось в том, что она окончательно сломала веру французских солдат в возможность организованного отхода: отступление превратилось в беспорядочное бегство, а корпуса маршалов Даву и Нея понесли невосполнимые потери. Город был практически полностью сожжен врагом, но его освобождение стало важным моральным триумфом русской армии, подтвердившим, что инициатива в войне полностью перешла к России." },
-    { id: 28, name: "Красный", x: 55, y: 40, type: "city", date: "1812", image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTCl3p0bqOQFKWApns6hhkDi4lDhGCSUVdZHQ&s", description: "Город Красный (ныне поселок Красный под Смоленском) вошел в историю войны 1812 года как место окончательного сокрушения остатков Великой армии Наполеона. В ноябре, во время отступления французов, под Красным разыгралось масштабное многодневное сражение, в котором русская армия под командованием Кутузова фактически перерезала главную дорогу на запад. Значение этих боев было колоссальным: французские корпуса, растянутые по дороге, подвергались последовательным ударам и несли катастрофические потери в живой силе и артиллерии. Именно здесь наполеоновская армия окончательно перестала существовать как организованная боевая сила, потеряв более 200 орудий и десятки тысяч солдат пленными и убитыми. Для Наполеона битва под Красным стала личной трагедией и позором, так как его гвардия была обескровлена, а сам он едва избежал полного окружения, вынужденный бросать своих отставших маршалов, чтобы спастись." },
-    { id: 29, name: "Дорогобуж", x: 56, y: 41, type: "city", date: "1812", image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQduB09vcTtH_wuXC6bUQ1NkDuvNv1GD2ePRg&s", description: "Дорогобуж в 1812 году стал важной точкой на Смоленской дороге, которая служила главной артерией для обеих армий. При наступлении Наполеона город рассматривался русским командованием как позиция для генерального сражения, однако из-за его топографических недостатков Барклай-де-Толли принял решение отступить дальше на восток. Во время отхода Великой армии из Москвы Дорогобуж приобрел трагическое значение: именно здесь французы окончательно осознали катастрофичность своего положения, столкнувшись с первыми сильными морозами и отсутствием обещанных запасов продовольствия. Город был превращен в руины, а ожесточенные арьергардные бои в его окрестностях, в которых отличились казаки Платова и корпус Милорадовича, привели к окончательной дезорганизации французских частей. Для Наполеона Дорогобуж стал символом начала «смертельного марша», где его войска начали массово бросать артиллерию и превращаться в неуправляемую толпу." },
-    { id: 30, name: "Борисов", x: 46, y: 45, type: "city", date: "1812", image: "https://upload.wikimedia.org/wikipedia/commons/d/db/Crossing_the_Berezina_River%2C_by_Peter_von_Hess.jpg", description: "Борисов в 1812 году стал местом одной из самых драматичных и решающих глав войны, так как именно здесь находилась ключевая переправа через реку Березину. Город имел стратегическое значение как последний серьезный барьер на пути отступления Наполеона к Минску и западной границе. Захват Борисова русскими войсками адмирала Чичагова и разрушение единственного моста через реку поставили Великую армию в катастрофическое положение, зажав её между наступающими русскими частями и непроходимой водной преградой. Именно в окрестностях Борисова, у деревни Студёнка, разыгралась трагедия переправы через Березину, где Наполеон ценой колоссальных потерь и героических усилий своих инженеров смог построить временные мосты и вывести остатки гвардии. Потеря Борисова и последовавшие за этим события фактически означали окончательный разгром французской армии, превратив организованное отступление в хаотичное бегство." }
-];
+const canvas = document.getElementById('mapCanvas');
+const ctx = canvas.getContext('2d');
 
-function loadData() {
-    const saved = localStorage.getItem('war1812_data_v5');
-    if (saved) {
-        try {
-            const parsed = JSON.parse(saved);
-            parsed.forEach(item => {
-                const existing = battleData.find(b => b.id === item.id);
-                if (existing) {
-                    existing.description = item.description || existing.description;
-                    existing.image = item.image || existing.image;
-                }
-            });
-        } catch(e) {}
-    }
+// State
+let scale = 1, offsetX = 0, offsetY = 0;
+let markers = [], arrows = [], backgroundImg = null;
+
+// Interaction State
+let isDragging = false, dragTarget = null, dragType = null;
+let dragStartX = 0, dragStartY = 0, mouseDownPos = { x:0, y:0 }, wasDragged = false;
+let isPlacingMarker = false, isPlacingArrow = false, arrowStart = null;
+let selectedArrowColor = 'french';
+let currentEditingMarkerId = null;
+let isPanning = false, panStartX = 0, panStartY = 0;
+
+// Init
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+// Load default background from input if exists
+setTimeout(loadBackgroundImage, 500);
+
+function resizeCanvas() {
+  canvas.width = canvas.parentElement.clientWidth;
+  canvas.height = canvas.parentElement.clientHeight;
+  draw();
 }
 
-function saveData() {
-    localStorage.setItem('war1812_data_v5', JSON.stringify(battleData.map(b => ({
-        id: b.id, description: b.description, image: b.image
-    }))));
+// Background
+function loadBackgroundImage() {
+  const url = document.getElementById('imageUrl').value.trim();
+  if (!url) return;
+  const img = new Image(); img.crossOrigin = "anonymous";
+  img.onload = () => {
+    backgroundImg = img;
+    const c = canvas.parentElement;
+    scale = Math.min(c.clientWidth / img.width, c.clientHeight / img.height);
+    offsetX = (c.clientWidth - img.width * scale) / 2;
+    offsetY = (c.clientHeight - img.height * scale) / 2;
+    draw();
+  };
+  img.onerror = () => alert('Ошибка загрузки изображения. Проверьте URL.');
+  img.src = url;
 }
 
-loadData();
+// Arrow Colors
+function selectArrowColor(c) {
+  selectedArrowColor = c;
+  document.getElementById('colorFrench').classList.toggle('selected', c==='french');
+  document.getElementById('colorRussian').classList.toggle('selected', c==='russian');
+}
 
-let currentEditId = null;
-let markers = {};
+// Placement Modes
+function enableMarkerPlacement() {
+  if(!document.getElementById('markerName').value) return alert('Введите название!');
+  isPlacingMarker = true; isPlacingArrow = false; arrowStart = null;
+  document.getElementById('markerHint').style.display = 'block';
+  document.getElementById('arrowHint').style.display = 'none';
+  showToast('Кликните на карту для размещения');
+}
 
-function createMarkerElement(item) {
-    const el = document.createElement('div');
-    el.className = `battle-zone ${item.type} ${item.type === 'battle' ? 'large' : item.type === 'retreat' ? 'medium' : 'small'}`;
-    el.style.left = item.x + '%';
-    el.style.top = item.y + '%';
-    el.style.transform = 'translate(-50%, -50%)';
-    el.dataset.type = item.type;
-    el.dataset.id = item.id;
-    
-    el.innerHTML = `<div class="zone-label">${item.name}</div>`;
-    
-    el.addEventListener('click', (e) => {
-        e.stopPropagation();
-        openPopup(item);
+function enableArrowPlacement() {
+  if(!document.getElementById('arrowLabel').value) return alert('Введите подпись!');
+  isPlacingArrow = true; isPlacingMarker = false; arrowStart = null;
+  document.getElementById('arrowHint').style.display = 'block';
+  document.getElementById('markerHint').style.display = 'none';
+  showToast('Кликните начало стрелки');
+}
+
+// Canvas Events
+canvas.addEventListener('mousedown', e => {
+  const rect = canvas.getBoundingClientRect();
+  const sx = e.clientX - rect.left, sy = e.clientY - rect.top;
+  mouseDownPos = { x: e.clientX, y: e.clientY }; wasDragged = false;
+  
+  // Placement
+  if(isPlacingMarker) {
+    const pos = screenToMap(sx, sy);
+    markers.push({
+      id: Date.now(), x: pos.x, y: pos.y,
+      type: document.getElementById('markerType').value,
+      name: document.getElementById('markerName').value,
+      desc: '', img: ''
     });
-    
-    return el;
-}
-
-function renderMarkers() {
-    const canvas = document.getElementById('mapCanvas');
-    
-    battleData.forEach(item => {
-        const marker = createMarkerElement(item);
-        canvas.appendChild(marker);
-        markers[item.id] = marker;
-    });
-}
-
-function openPopup(item) {
-    const popup = document.getElementById('popup');
-    const content = document.getElementById('popupContent');
-    const overlay = document.getElementById('popupOverlay');
-    
-    currentEditId = item.id;
-    
-    const imgHtml = item.image
-        ? `<div class="popup-image-area" onclick="openImageModal(${item.id})"><img src="${item.image}" alt="${item.name}" onerror="this.parentElement.innerHTML='<div class=\\'placeholder\\'><svg viewBox=\\'0 0 24 24\\' fill=\\'none\\' stroke=\\'currentColor\\' stroke-width=\\'1.5\\'><rect x=\\'3\\' y=\\'3\\' width=\\'18\\' height=\\'18\\' rx=\\'2\\'/><circle cx=\\'8.5\\' cy=\\'8.5\\' r=\\'1.5\\'/><path d=\\'M21 15l-5-5L5 21\\'/></svg><span>Нажмите для замены</span></div>'"></div>`
-        : `<div class="popup-image-area" onclick="openImageModal(${item.id})"><div class="placeholder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg><span>Нажмите для добавления изображения</span></div></div>`;
-    
-    content.innerHTML = `
-        ${imgHtml}
-        <div class="popup-body">
-            <h2>${item.name}</h2>
-            <div class="popup-date">${item.date}</div>
-            <div class="description" id="desc-${item.id}">${item.description.replace(/\n/g, '<br>')}</div>
-            <textarea class="edit-area" id="edit-${item.id}" placeholder="Введите описание события...">${item.description}</textarea>
-            <div class="popup-actions">
-                <button class="btn" id="editBtn-${item.id}" onclick="toggleEdit(${item.id})">✎ Редактировать</button>
-                <button class="btn btn-primary" id="saveBtn-${item.id}" onclick="saveDescription(${item.id})" style="display:none">Сохранить</button>
-                <button class="btn btn-danger" id="clearBtn-${item.id}" onclick="clearData(${item.id})" style="display:none">Очистить</button>
-            </div>
-        </div>
-    `;
-    
-    overlay.classList.add('show');
-}
-
-function closePopup(e) {
-    if (e && e.target !== e.currentTarget) return;
-    document.getElementById('popupOverlay').classList.remove('show');
-    currentEditId = null;
-}
-
-function toggleEdit(id) {
-    const textarea = document.getElementById('edit-' + id);
-    const desc = document.getElementById('desc-' + id);
-    const editBtn = document.getElementById('editBtn-' + id);
-    const saveBtn = document.getElementById('saveBtn-' + id);
-    const clearBtn = document.getElementById('clearBtn-' + id);
-    
-    textarea.style.display = 'block';
-    desc.style.display = 'none';
-    editBtn.style.display = 'none';
-    saveBtn.style.display = 'inline-block';
-    clearBtn.style.display = 'inline-block';
-    textarea.focus();
-}
-
-function saveDescription(id) {
-    const textarea = document.getElementById('edit-' + id);
-    const desc = document.getElementById('desc-' + id);
-    const editBtn = document.getElementById('editBtn-' + id);
-    const saveBtn = document.getElementById('saveBtn-' + id);
-    const clearBtn = document.getElementById('clearBtn-' + id);
-    const item = battleData.find(b => b.id === id);
-    
-    if (item) {
-        item.description = textarea.value;
-        desc.innerHTML = textarea.value.replace(/\n/g, '<br>');
-        saveData();
+    isPlacingMarker = false;
+    document.getElementById('markerHint').style.display = 'none';
+    updateElementList(); draw();
+    return;
+  }
+  
+  if(isPlacingArrow) {
+    const pos = screenToMap(sx, sy);
+    if(!arrowStart) {
+      arrowStart = pos;
+      showToast('Теперь кликните конец стрелки');
+      draw();
+    } else {
+      arrows.push({
+        id: Date.now(), x1: arrowStart.x, y1: arrowStart.y,
+        x2: pos.x, y2: pos.y,
+        label: document.getElementById('arrowLabel').value,
+        color: selectedArrowColor
+      });
+      isPlacingArrow = false; arrowStart = null;
+      document.getElementById('arrowHint').style.display = 'none';
+      updateElementList(); draw();
     }
-    
-    textarea.style.display = 'none';
-    desc.style.display = 'block';
-    editBtn.style.display = 'inline-block';
-    saveBtn.style.display = 'none';
-    clearBtn.style.display = 'none';
-}
+    return;
+  }
 
-function clearData(id) {
-    const item = battleData.find(b => b.id === id);
-    if (item) {
-        item.description = '';
-        item.image = '';
-        saveData();
-        openPopup(item);
-    }
-}
-
-function filterMarkers(type, btn) {
-    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    
-    battleData.forEach(item => {
-        const marker = markers[item.id];
-        if (marker) {
-            marker.style.display = (type === 'all' || item.type === type) ? '' : 'none';
-        }
-    });
-}
-
-function openImageModal(id) {
-    currentEditId = id;
-    const item = battleData.find(b => b.id === id);
-    document.getElementById('imageUrlInput').value = item ? item.image : '';
-    document.getElementById('imageModal').classList.add('show');
-}
-
-function closeImageModal() {
-    document.getElementById('imageModal').classList.remove('show');
-}
-
-function saveImage() {
-    const url = document.getElementById('imageUrlInput').value.trim();
-    const item = battleData.find(b => b.id === currentEditId);
-    if (item) {
-        item.image = url;
-        saveData();
-        openPopup(item);
-    }
-    closeImageModal();
-}
-
-const timelineContainer = document.getElementById('timelineEvents');
-const sorted = [...battleData].filter(d => d.type === 'battle' || d.type === 'retreat').sort((a, b) => a.id - b.id);
-sorted.forEach(item => {
-    const color = item.type === 'battle' ? '#c0392b' : '#e67e22';
-    const div = document.createElement('div');
-    div.className = 'timeline-event';
-    div.innerHTML = `
-        <div class="timeline-dot" style="background:${color}"></div>
-        <div>
-            <div class="t-name">${item.name}</div>
-            <div class="t-date">${item.date}</div>
-        </div>
-    `;
-    div.onclick = () => { openPopup(item); };
-    timelineContainer.appendChild(div);
+  // Hit Test for Drag
+  const hit = hitTest(sx, sy);
+  if(hit) {
+    isDragging = true; dragTarget = hit; dragType = hit.type;
+    dragStartX = sx; dragStartY = sy;
+    canvas.style.cursor = 'grabbing';
+  } else {
+    isPanning = true; panStartX = sx - offsetX; panStartY = sy - offsetY;
+    canvas.style.cursor = 'move';
+  }
 });
 
-renderMarkers();
-</script>
+canvas.addEventListener('mousemove', e => {
+  const rect = canvas.getBoundingClientRect();
+  const sx = e.clientX - rect.left, sy = e.clientY - rect.top;
+  
+  // Drag detection
+  if(Math.hypot(e.clientX - mouseDownPos.x, e.clientY - mouseDownPos.y) > 4) wasDragged = true;
 
+  if(isDragging && dragTarget) {
+    const dx = (sx - dragStartX) / scale, dy = (sy - dragStartY) / scale;
+    if(dragType === 'marker') { dragTarget.x += dx; dragTarget.y += dy; }
+    else { dragTarget.x1+=dx; dragTarget.y1+=dy; dragTarget.x2+=dx; dragTarget.y2+=dy; }
+    dragStartX = sx; dragStartY = sy;
+    draw(); return;
+  }
+
+  if(isPanning) {
+    offsetX = sx - panStartX; offsetY = sy - panStartY;
+    draw(); return;
+  }
+
+  // Preview arrow
+  draw();
+  if(isPlacingArrow && arrowStart) {
+    const s = mapToScreen(arrowStart.x, arrowStart.y);
+    const c = selectedArrowColor === 'french' ? '#4a90d9' : '#d94a4a';
+    ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(sx, sy);
+    ctx.strokeStyle = c; ctx.lineWidth = 3; ctx.setLineDash([6,6]); ctx.stroke(); ctx.setLineDash([]);
+    drawArrowHead(s.x, s.y, sx, sy, c);
+  }
+});
+
+canvas.addEventListener('mouseup', e => {
+  // Open info if not dragged
+  if(!wasDragged && !isPlacingMarker && !isPlacingArrow && !isPanning && !isDragging) {
+    const rect = canvas.getBoundingClientRect();
+    const hit = hitTest(e.clientX - rect.left, e.clientY - rect.top);
+    if(hit && hit.type === 'marker') openMarkerInfo(hit);
+  }
+  isDragging = false; dragTarget = null; isPanning = false;
+  canvas.style.cursor = 'default';
+});
+
+canvas.addEventListener('dblclick', e => {
+  const rect = canvas.getBoundingClientRect();
+  const hit = hitTest(e.clientX - rect.left, e.clientY - rect.top);
+  if(hit) { deleteElement(hit.id, hit.type); }
+});
+
+canvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  const rect = canvas.getBoundingClientRect();
+  const sx = e.clientX - rect.left, sy = e.clientY - rect.top;
+  const f = e.deltaY > 0 ? 0.9 : 1.1;
+  const ns = Math.max(0.1, Math.min(5, scale * f));
+  offsetX = sx - (sx - offsetX) * (ns/scale);
+  offsetY = sy - (sy - offsetY) * (ns/scale);
+  scale = ns; draw();
+});
+
+// Logic Helpers
+function screenToMap(sx, sy) { return { x: (sx - offsetX)/scale, y: (sy - offsetY)/scale }; }
+function mapToScreen(mx, my) { return { x: mx*scale + offsetX, y: my*scale + offsetY }; }
+
+function hitTest(sx, sy) {
+  // Check arrows
+  for(let i=arrows.length-1; i>=0; i--) {
+    const a = arrows[i], p1 = mapToScreen(a.x1, a.y1), p2 = mapToScreen(a.x2, a.y2);
+    if(ptLineDist(sx, sy, p1.x, p1.y, p2.x, p2.y) < 12) return {...a, type:'arrow'};
+  }
+  // Check markers
+  for(let i=markers.length-1; i>=0; i--) {
+    const m = markers[i], p = mapToScreen(m.x, m.y);
+    if(Math.hypot(sx-p.x, sy-p.y) < 20) return {...m, type:'marker'};
+  }
+  return null;
+}
+
+function ptLineDist(px, py, x1, y1, x2, y2) {
+  const dx=x2-x1, dy=y2-y1, len=dx*dx+dy*dy;
+  let t = len?((px-x1)*dx+(py-y1)*dy)/len:0;
+  t=Math.max(0, Math.min(1, t));
+  return Math.hypot(px-(x1+t*dx), py-(y1+t*dy));
+}
+
+function drawArrowHead(x1, y1, x2, y2, c) {
+  const l=12, a=Math.atan2(y2-y1, x2-x1);
+  ctx.beginPath(); ctx.moveTo(x2, y2);
+  ctx.lineTo(x2-l*Math.cos(a-0.4), y2-l*Math.sin(a-0.4));
+  ctx.lineTo(x2-l*Math.cos(a+0.4), y2-l*Math.sin(a+0.4));
+  ctx.closePath(); ctx.fillStyle=c; ctx.fill();
+}
+
+function draw() {
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  if(backgroundImg) {
+    ctx.save(); ctx.translate(offsetX, offsetY); ctx.scale(scale, scale);
+    ctx.drawImage(backgroundImg, 0, 0); ctx.restore();
+  }
+
+  arrows.forEach(a => {
+    const p1 = mapToScreen(a.x1, a.y1), p2 = mapToScreen(a.x2, a.y2);
+    const c = a.color === 'french' ? '#4a90d9' : '#d94a4a';
+    ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y);
+    ctx.strokeStyle = c; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.stroke();
+    drawArrowHead(p1.x, p1.y, p2.x, p2.y, c);
+    
+    const mx=(p1.x+p2.x)/2, my=(p1.y+p2.y)/2, ang=Math.atan2(p2.y-p1.y, p2.x-p1.x);
+    ctx.font = 'bold 13px Inter'; ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+    ctx.shadowColor='rgba(0,0,0,0.8)'; ctx.shadowBlur=4;
+    ctx.fillText(a.label, mx + Math.cos(ang+Math.PI/2)*14, my + Math.sin(ang+Math.PI/2)*14);
+    ctx.shadowBlur=0;
+  });
+
+  markers.forEach(m => {
+    const p = mapToScreen(m.x, m.y), r = 16;
+    let col = '#4a90d9';
+    if(m.type==='battle') col = 'var(--accent-orange)';
+    if(m.type==='crossing') col = '#9b59b6';
+    
+    // Glow
+    ctx.beginPath(); ctx.arc(p.x, p.y, r+4, 0, Math.PI*2);
+    ctx.fillStyle = col.replace(')', ', 0.2)').replace('var(', '').replace('--', ''); // Fallback for glow
+    // Actually simple shadow is better
+    ctx.shadowColor = col; ctx.shadowBlur = 10;
+    
+    ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI*2);
+    ctx.fillStyle = col; ctx.fill();
+    ctx.shadowBlur = 0; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+
+    ctx.font = 'bold 600 12px Inter'; ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    ctx.shadowColor='rgba(0,0,0,1)'; ctx.shadowBlur=4;
+    ctx.fillText(m.name, p.x, p.y+r+8); ctx.shadowBlur=0;
+  });
+}
+
+// Controls
+function zoomIn() { changeZoom(1.3); }
+function zoomOut() { changeZoom(0.7); }
+function changeZoom(f) {
+  const c = canvas.width/2, cy = canvas.height/2;
+  const ns = Math.max(0.1, Math.min(5, scale*f));
+  offsetX = c - (c-offsetX)*(ns/scale); offsetY = cy - (cy-offsetY)*(ns/scale);
+  scale = ns; draw();
+}
+function resetView() {
+  if(backgroundImg) {
+    const c = canvas.parentElement;
+    scale = Math.min(c.clientWidth/backgroundImg.width, c.clientHeight/backgroundImg.height);
+    offsetX = (c.clientWidth - backgroundImg.width*scale)/2;
+    offsetY = (c.clientHeight - backgroundImg.height*scale)/2;
+  } else { scale=1; offsetX=0; offsetY=0; }
+  draw();
+}
+
+// Info Modal
+function openMarkerInfo(m) {
+  if(!m) return;
+  currentEditingMarkerId = m.id;
+  const isB = m.type==='battle' ? '⚔️' : (m.type==='crossing'?'🌉':'🏛️');
+  document.getElementById('infoTitle').textContent = `${isB} ${m.name}`;
+  
+  // Populate View
+  const txt = document.getElementById('infoDescText');
+  txt.textContent = m.desc || 'Описание отсутствует. Нажмите «Редактировать».';
+  txt.className = m.desc ? 'info-text-view' : 'info-text-view empty';
+  
+  const imgBox = document.getElementById('modalImageCol');
+  imgBox.innerHTML = m.img ? `<img src="${m.img}" onerror="this.parentElement.innerHTML='<div class=modal-image-placeholder>Ошибка загрузки фото</div>'">` : '<div class="modal-image-placeholder">Изображение не добавлено</div>';
+  
+  // Reset to View Mode
+  document.getElementById('infoViewMode').style.display = 'flex';
+  document.getElementById('infoViewMode').style.flexDirection = 'column';
+  document.getElementById('infoViewMode').style.gap = '20px';
+  document.getElementById('infoEditMode').style.display = 'none';
+  
+  document.getElementById('infoModal').classList.add('visible');
+}
+
+function switchToEdit() {
+  const m = markers.find(x => x.id === currentEditingMarkerId);
+  if(!m) return;
+  document.getElementById('editImgUrl').value = m.img || '';
+  document.getElementById('editDesc').value = m.desc || '';
+  
+  // Preview logic
+  previewEditImage();
+  
+  document.getElementById('infoViewMode').style.display = 'none';
+  document.getElementById('infoEditMode').style.display = 'flex';
+  document.getElementById('infoEditMode').style.flexDirection = 'column';
+  document.getElementById('infoEditMode').style.gap = '16px';
+}
+
+function previewEditImage() {
+  const url = document.getElementById('editImgUrl').value.trim();
+  const imgBox = document.getElementById('modalImageCol');
+  if(url) imgBox.innerHTML = `<img src="${url}" onerror="this.style.display='none'; this.nextElementSibling.style.display='block'"><div class="modal-image-placeholder" style="display:none;">Ошибка</div>`;
+  else imgBox.innerHTML = '<div class="modal-image-placeholder">Предпросмотр</div>';
+}
+
+function saveMarkerInfo() {
+  const m = markers.find(x => x.id === currentEditingMarkerId);
+  if(m) {
+    m.desc = document.getElementById('editDesc').value.trim();
+    m.img = document.getElementById('editImgUrl').value.trim();
+    updateElementList(); draw();
+    showToast('Данные сохранены');
+  }
+  switchToView();
+}
+
+function deleteCurrentMarker() {
+  if(!currentEditingMarkerId) return;
+  deleteElement(currentEditingMarkerId, 'marker');
+  closeInfoModal();
+  showToast('Объект удален');
+}
+
+function closeInfoModal() {
+  document.getElementById('infoModal').classList.remove('visible');
+  currentEditingMarkerId = null;
+}
+
+// List
+function updateElementList() {
+  const list = document.getElementById('elementList');
+  if(!markers.length && !arrows.length) { list.innerHTML = '<div class="instructions" style="margin:0;text-align:center;">Карта пуста</div>'; return; }
+  let h = '';
+  markers.forEach(m => {
+    const icon = m.type==='battle'?'⚔️':m.type==='crossing'?'🌉':'🏛️';
+    h += `<div class="list-item" onclick="openMarkerInfo(markers.find(x=>x.id===${m.id}))">
+      <span>${icon} ${m.name}</span>
+      <button class="delete-btn" onclick="event.stopPropagation(); deleteElement(${m.id},'marker')">×</button>
+    </div>`;
+  });
+  arrows.forEach(a => {
+    h += `<div class="list-item" style="color:${a.color==='french'?'var(--accent-blue)':'var(--accent-red)'}">
+      <span>➡️ ${a.label}</span>
+      <button class="delete-btn" onclick="event.stopPropagation(); deleteElement(${a.id},'arrow')">×</button>
+    </div>`;
+  });
+  list.innerHTML = h;
+}
+
+function deleteElement(id, type) {
+  if(type==='marker') markers = markers.filter(m => m.id !== id);
+  else arrows = arrows.filter(a => a.id !== id);
+  updateElementList(); draw();
+}
+
+function clearAll() {
+  if(confirm('Удалить всё с карты?')) {
+    markers = []; arrows = []; backgroundImg = null; scale = 1; offsetX = 0; offsetY = 0;
+    updateElementList(); draw();
+  }
+}
+
+function showHelp() { document.getElementById('helpModal').classList.add('visible'); }
+function hideHelp() { document.getElementById('helpModal').classList.remove('visible'); }
+
+function showToast(msg) {
+  const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2500);
+}
+
+document.querySelectorAll('.modal').forEach(m => {
+  m.addEventListener('click', e => { if(e.target===m) { m.classList.remove('visible'); currentEditingMarkerId = null; } });
+});
+</script>
 </body>
 </html>
 
